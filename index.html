@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Merry Christmas ❤️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.9s ease;
+  }
+  .hidden { opacity: 0; pointer-events: none; }
+
+  /* ===== 1. PASSCODE LOCK SCREEN ===== */
+  #lock-screen {
+    background: radial-gradient(circle at 50% 35%, #4a1430 0%, #240818 65%, #16040f 100%);
+    z-index: 30;
+  }
+  .heart-banner {
+    position: fixed; top: 18px; left: 0; right: 0;
+    display: flex; justify-content: center; gap: 10px;
+    font-size: 18px; opacity: 0; pointer-events: none;
+    transition: opacity 0.5s ease;
+    filter: drop-shadow(0 0 8px rgba(255, 70, 150, 0.9));
+  }
+  .heart-banner.show { opacity: 1; }
+
+  .bears-stage {
+    position: relative; width: 240px; height: 90px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+  }
+  .bear {
+    position: absolute; font-size: 56px;
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.4));
+  }
+  .bear-left { transform: translateX(-78px); }
+  .bear-right { transform: translateX(78px); }
+  .bears-stage.hug .bear-left { transform: translateX(-16px) rotate(6deg) scale(1.12); }
+  .bears-stage.hug .bear-right { transform: translateX(16px) rotate(-6deg) scale(1.12); }
+  .hug-heart {
+    position: absolute; font-size: 28px; top: 14px; opacity: 0; transform: scale(0.4);
+    transition: all 0.5s ease 0.35s;
+    filter: drop-shadow(0 0 12px #ff4f9a);
+  }
+  .bears-stage.hug .hug-heart { opacity: 1; transform: scale(1.15); }
+
+  .lock-title { font-size: 20px; font-weight: 600; color: #f6e7ee; margin-bottom: 6px; letter-spacing: 0.3px; }
+  .lock-hint { font-size: 13px; color: #b78ca0; margin-bottom: 20px; }
+  .dots { display: flex; gap: 14px; margin-bottom: 28px; }
+  .dot {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 1.8px solid rgba(255, 255, 255, 0.55);
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .dot.filled { background: #ff79b0; border-color: #ff79b0; box-shadow: 0 0 12px #ff79b0; }
+
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 74px);
+    gap: 16px 20px;
+  }
+  .key {
+    width: 74px; height: 74px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #fff; font-size: 26px; font-weight: 400;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background 0.15s, transform 0.1s;
+    backdrop-filter: blur(4px);
+  }
+  .key:active { background: rgba(255, 121, 176, 0.35); transform: scale(0.92); }
+  .key.zero { grid-column: 2; }
+  .clear-btn {
+    margin-top: 20px; font-size: 14px; color: rgba(255, 255, 255, 0.65);
+    background: none; border: none; cursor: pointer; padding: 6px 16px;
+  }
+  .clear-btn:active { color: #ff79b0; }
+  .shake { animation: shake 0.35s; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+
+  /* ===== 2 & 3. STARFIELD / HOLD / PARTICLE TEXT ===== */
+  #fx-canvas {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    background: #000;
+    z-index: 10;
+  }
+  #hold-ui {
+    position: fixed; bottom: 13%; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center;
+    z-index: 20; transition: opacity 0.5s ease;
+  }
+  .hold-label {
+    font-family: "Pacifico", cursive, sans-serif;
+    font-size: 18px; color: #ff7cb8;
+    text-shadow: 0 0 12px rgba(255, 79, 163, 0.85);
+    margin-bottom: 14px;
+  }
+  .hold-btn {
+    width: 78px; height: 78px; border-radius: 50%;
+    position: relative; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: none;
+  }
+  .hold-btn svg { width: 78px; height: 78px; transform: rotate(-90deg); }
+  .hold-btn circle.bg {
+    fill: rgba(255, 79, 163, 0.08);
+    stroke: rgba(255, 110, 180, 0.35);
+    stroke-width: 3.5;
+  }
+  .hold-btn circle.progress {
+    fill: none; stroke: #ff4fa3; stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-dasharray: 213.6; stroke-dashoffset: 213.6;
+    filter: drop-shadow(0 0 8px #ff4fa3);
+  }
+
+  /* ===== 4. 3D PHOTO SPHERE & FLOATING SPACE GALLERY ===== */
+  #gallery-screen {
+    z-index: 15;
+    background: radial-gradient(circle at center, #1b0613 0%, #000 72%);
+    perspective: 950px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #world {
+    position: relative; width: 0; height: 0;
+    transform-style: preserve-3d;
+  }
+  .photo-card {
+    position: absolute;
+    left: 0; top: 0;
+    overflow: hidden;
+    backface-visibility: visible;
+    background: #1a1a1a;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+  }
+  .photo-card img {
+    width: 100%; height: 100%;
+    object-fit: cover; display: block;
+    pointer-events: none;
+  }
+  /* Sphere look: tight tiles */
+  .photo-card.sphere-tile {
+    width: 112px; height: 86px;
+    margin-left: -56px; margin-top: -43px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
+  }
+  /* Space floating look: glowing pink rounded cards */
+  .photo-card.space-card {
+    width: 156px; height: 116px;
+    margin-left: -78px; margin-top: -58px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(255, 190, 225, 0.65);
+    box-shadow: 0 0 28px rgba(255, 85, 170, 0.58), 0 0 60px rgba(255, 50, 140, 0.28);
+  }
+
+  /* Mobile responsive gallery */
+  @media (max-width: 768px) {
+    .photo-card.sphere-tile {
+      width: 70px; height: 54px;
+      margin-left: -35px; margin-top: -27px;
+      border-radius: 4px;
+    }
+    .photo-card.space-card {
+      width: 100px; height: 74px;
+      margin-left: -50px; margin-top: -37px;
+      border-radius: 10px;
+    }
+    #action-pill {
+      bottom: 6%; font-size: 13px; padding: 8px 20px;
+    }
+    .hold-label { font-size: 15px; }
+    .hold-btn { width: 66px; height: 66px; }
+    .hold-btn svg { width: 66px; height: 66px; }
+    .lock-title { font-size: 17px; }
+    .lock-hint { font-size: 12px; }
+  }
+
+  #action-pill {
+    position: fixed; bottom: 8%; left: 50%; transform: translateX(-50%);
+    padding: 10px 26px; border-radius: 999px;
+    background: rgba(15, 10, 15, 0.72);
+    border: 1px solid rgba(255, 160, 210, 0.45);
+    color: #fff; font-size: 14px; font-weight: 500;
+    cursor: pointer; z-index: 25;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 18px rgba(255, 80, 160, 0.35);
+    transition: opacity 0.4s ease, transform 0.2s ease;
+    animation: pulsePill 2s ease-in-out infinite;
+  }
+  #action-pill:active { transform: translateX(-50%) scale(0.95); }
+  @keyframes pulsePill {
+    0%, 100% { box-shadow: 0 0 14px rgba(255, 80, 160, 0.3); }
+    50% { box-shadow: 0 0 26px rgba(255, 80, 160, 0.7); }
+  }
+</style>
+</head>
+<body>
+
+<audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+
+<!-- 1. LOCK SCREEN -->
+<div id="lock-screen" class="screen">
+  <div class="heart-banner" id="heart-banner">💗💖💕💞💓💗💖💕💞💓</div>
+  <div class="bears-stage" id="bears">
+    <div class="bear bear-left">🧸</div>
+    <div class="bear bear-right">🧸</div>
+    <div class="hug-heart">❤️</div>
+  </div>
+  <div class="lock-title">Enter Password</div>
+  <div class="lock-hint">Hint: Our special day</div>
+  <div class="dots" id="dots">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+  <div class="keypad">
+    <div class="key" data-n="1">1</div><div class="key" data-n="2">2</div><div class="key" data-n="3">3</div>
+    <div class="key" data-n="4">4</div><div class="key" data-n="5">5</div><div class="key" data-n="6">6</div>
+    <div class="key" data-n="7">7</div><div class="key" data-n="8">8</div><div class="key" data-n="9">9</div>
+    <div class="key zero" data-n="0">0</div>
+  </div>
+  <button class="clear-btn" id="clear-btn">Clear</button>
+</div>
+
+<!-- 2 & 3. CANVAS (Nebula Ring, Stars, Particle Script Text) -->
+<canvas id="fx-canvas"></canvas>
+
+<div id="hold-ui" class="hidden">
+  <div class="hold-label">Hold to start</div>
+  <div class="hold-btn" id="hold-btn">
+    <svg viewBox="0 0 80 80">
+      <circle class="bg" cx="40" cy="40" r="34"></circle>
+      <circle class="progress" id="progress-ring" cx="40" cy="40" r="34"></circle>
+    </svg>
+  </div>
+</div>
+
+<!-- 4. 3D PHOTO SPHERE & FLOATING SPACE GALLERY -->
+<div id="gallery-screen" class="screen hidden">
+  <div id="world"></div>
+</div>
+<button id="action-pill" class="hidden">Click Here Babe</button>
+
+<script>
+  // ================= CUSTOMIZE HERE =================
+  const PASSCODE = "1182"; // Your 4-digit passcode
+  const MESSAGES = [
+    "Happy Marry Christmas Babe Reaksa s'nb jit bong❤️",
+    "Bong s'lanh oun klang klang na babe❤️",
+    "Muah Muah my everything bos bong❤️"
+  ];
+  // Put your photos in D:\christmas-gift\photos\ named 1.jpg, 2.jpg, ...
+  const PHOTOS = [
+    "photos/1.jpg", "photos/2.jpg", "photos/3.jpg", "photos/4.jpg",
+    "photos/5.jpg", "photos/6.jpg", "photos/7.jpg", "photos/8.jpg",
+    "photos/9.jpg", "photos/10.jpg", "photos/11.jpg", "photos/12.jpg"
+  ];
+  // ==================================================
+
+  const lockScreen = document.getElementById("lock-screen");
+  const dots = document.querySelectorAll(".dot");
+  const dotsWrap = document.getElementById("dots");
+  const bears = document.getElementById("bears");
+  const heartBanner = document.getElementById("heart-banner");
+  const music = document.getElementById("bg-music");
+  let pin = "";
+
+  function updateDots() {
+    dots.forEach((d, i) => d.classList.toggle("filled", i < pin.length));
+  }
+
+  document.querySelectorAll(".key").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (pin.length >= 4) return;
+      pin += btn.dataset.n;
+      updateDots();
+      if (pin.length === 4) {
+        if (pin === PASSCODE) {
+          music.play().catch(() => {});
+          bears.classList.add("hug");
+          heartBanner.classList.add("show");
+          setTimeout(() => {
+            lockScreen.classList.add("hidden");
+            enterNebulaScreen();
+          }, 1400);
+        } else {
+          dotsWrap.classList.add("shake");
+          setTimeout(() => {
+            dotsWrap.classList.remove("shake");
+            pin = "";
+            updateDots();
+          }, 420);
+        }
+      }
+    });
+  });
+
+  document.getElementById("clear-btn").addEventListener("click", () => {
+    pin = "";
+    updateDots();
+  });
+
+  // ===== CANVAS FX (Nebula Ring + Stars + Particle Script Text) =====
+  const canvas = document.getElementById("fx-canvas");
+  const ctx = canvas.getContext("2d");
+  let W = 0, H = 0;
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  let mode = "idle"; // idle | nebula | text | space
+  const stars = Array.from({ length: 220 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: Math.random() * 1.5 + 0.3,
+    a: Math.random(), da: (Math.random() - 0.5) * 0.015,
+    pink: Math.random() > 0.35
+  }));
+
+  // Dense glowing pink dust ring for Hold-to-Start screen
+  const nebula = Array.from({ length: 2600 }, () => {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.pow(Math.random(), 0.55) * 1.0;
+    const ringBoost = Math.random() > 0.35 ? 0.25 + Math.random() * 0.28 : dist * 0.7;
+    return {
+      angle,
+      r: ringBoost,
+      speed: (Math.random() * 0.002 + 0.0005) * (Math.random() > 0.5 ? 1 : -1),
+      size: Math.random() * 1.6 + 0.4,
+      alpha: Math.random() * 0.75 + 0.15
+    };
+  });
+
+  let textPts = [];
+  function renderLoop() {
+    ctx.fillStyle = mode === "text" ? "rgba(0,0,0,0.32)" : "rgba(0,0,0,1)";
+    ctx.fillRect(0, 0, W, H);
+
+    // Background stars
+    for (const s of stars) {
+      s.a += s.da;
+      if (s.a < 0.12 || s.a > 1) s.da *= -1;
+      ctx.fillStyle = s.pink
+        ? `rgba(255, 130, 190, ${s.a * 0.8})`
+        : `rgba(255, 255, 255, ${s.a * 0.65})`;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Pink nebula ring on Hold screen
+    if (mode === "nebula") {
+      const cx = W / 2, cy = H / 2;
+      const scale = Math.min(W, H) * 0.52;
+      for (const p of nebula) {
+        p.angle += p.speed;
+        const x = cx + Math.cos(p.angle) * p.r * scale;
+        const y = cy + Math.sin(p.angle) * p.r * scale * 0.92;
+        ctx.fillStyle = `rgba(255, 95, 165, ${p.alpha})`;
+        ctx.fillRect(x, y, p.size, p.size);
+      }
+    }
+
+    // Particle text
+    if (mode === "text") {
+      for (const p of textPts) {
+        p.x += (p.tx - p.x) * 0.085;
+        p.y += (p.ty - p.y) * 0.085;
+        ctx.fillStyle = p.c;
+        ctx.fillRect(p.x, p.y, 2.2, 2.2);
+      }
+    }
+
+    // Floating tiny pink squares in space mode
+    if (mode === "space") {
+      for (let i = 0; i < 12; i++) {
+        const s = stars[i];
+        ctx.fillStyle = `rgba(255, 90, 175, ${s.a * 0.55})`;
+        ctx.fillRect(s.x * W, s.y * H, 4.5, 4.5);
+      }
+    }
+
+    requestAnimationFrame(renderLoop);
+  }
+  renderLoop();
+
+  function sampleText(str) {
+    const off = document.createElement("canvas");
+    off.width = W; off.height = H;
+    const octx = off.getContext("2d");
+    octx.fillStyle = "#fff";
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+    const size = Math.min(W / Math.max(str.length * 0.62, 5.5), 68);
+    octx.font = `400 ${size}px "Pacifico", cursive, sans-serif`;
+
+    // Wrap into 2 lines if long
+    if (str.length > 12 && str.includes(" ")) {
+      const parts = str.split(" ");
+      const mid = Math.ceil(parts.length / 2);
+      const l1 = parts.slice(0, mid).join(" ");
+      const l2 = parts.slice(mid).join(" ");
+      octx.fillText(l1, W / 2, H / 2 - size * 0.68);
+      octx.fillText(l2, W / 2, H / 2 + size * 0.68);
+    } else {
+      octx.fillText(str, W / 2, H / 2);
+    }
+
+    const data = octx.getImageData(0, 0, W, H).data;
+    const pts = [];
+    const step = 4;
+    for (let y = 0; y < H; y += step) {
+      for (let x = 0; x < W; x += step) {
+        if (data[(y * W + x) * 4 + 3] > 120) pts.push({ x, y });
+      }
+    }
+    return pts;
+  }
+
+  function morphToText(str) {
+    const targets = sampleText(str);
+    const colors = ["#ff4fa3", "#ff77b8", "#ff2d8b", "#ff9cd0"];
+    textPts = targets.map(t => ({
+      x: W / 2 + (Math.random() - 0.5) * W * 0.55,
+      y: H / 2 + (Math.random() - 0.5) * 180,
+      tx: t.x, ty: t.y,
+      c: colors[Math.floor(Math.random() * colors.length)]
+    }));
+  }
+
+  function enterNebulaScreen() {
+    mode = "nebula";
+    const holdUI = document.getElementById("hold-ui");
+    const holdBtn = document.getElementById("hold-btn");
+    const ring = document.getElementById("progress-ring");
+    holdUI.classList.remove("hidden");
+
+    let prog = 0, holding = false, timer = null;
+    const startHold = e => {
+      e.preventDefault();
+      holding = true;
+      clearInterval(timer);
+      timer = setInterval(() => {
+        if (!holding) return;
+        prog += 3.5;
+        ring.style.strokeDashoffset = 213.6 - (213.6 * Math.min(prog, 100)) / 100;
+        if (prog >= 100) {
+          clearInterval(timer);
+          holdUI.classList.add("hidden");
+          startMessages();
+        }
+      }, 30);
+    };
+    const endHold = () => {
+      holding = false;
+      clearInterval(timer);
+      if (prog < 100) {
+        prog = 0;
+        ring.style.strokeDashoffset = 213.6;
+      }
+    };
+
+    holdBtn.addEventListener("mousedown", startHold);
+    holdBtn.addEventListener("touchstart", startHold, { passive: false });
+    window.addEventListener("mouseup", endHold);
+    window.addEventListener("touchend", endHold);
+  }
+
+  function startMessages() {
+    mode = "text";
+    let i = 0;
+    function showNext() {
+      if (i >= MESSAGES.length) {
+        // Disperse briefly then open 3D sphere
+        textPts.forEach(p => {
+          p.tx = W / 2 + (Math.random() - 0.5) * W * 1.6;
+          p.ty = H / 2 + (Math.random() - 0.5) * H * 1.6;
+        });
+        setTimeout(() => {
+          textPts = [];
+          mode = "space";
+          startGallery();
+        }, 1200);
+        return;
+      }
+      morphToText(MESSAGES[i++]);
+      setTimeout(showNext, 3000);
+    }
+    showNext();
+  }
+
+  // ===== 4. 3D PHOTO SPHERE & FLOATING SPACE GALLERY =====
+  function startGallery() {
+    const screen = document.getElementById("gallery-screen");
+    const world = document.getElementById("world");
+    const pill = document.getElementById("action-pill");
+    screen.classList.remove("hidden");
+
+    // Repeat photos to fill a dense 3D globe (36 tiles)
+    const TOTAL = 36;
+    const radius = Math.min(W, H) * (W <= 768 ? 0.34 : 0.44);
+    const cards = [];
+
+    for (let i = 0; i < TOTAL; i++) {
+      const el = document.createElement("div");
+      el.className = "photo-card sphere-tile";
+      const img = document.createElement("img");
+      img.src = PHOTOS[i % PHOTOS.length];
+      el.appendChild(img);
+      world.appendChild(el);
+
+      // Fibonacci sphere position
+      const phi = Math.acos(-1 + (2 * i + 1) / TOTAL);
+      const theta = Math.sqrt(TOTAL * Math.PI) * phi;
+      const sx = radius * Math.cos(theta) * Math.sin(phi);
+      const sy = radius * Math.sin(theta) * Math.sin(phi);
+      const sz = radius * Math.cos(phi);
+
+      // Orientation facing outward from center of sphere
+      const rotY = Math.atan2(sx, sz) * (180 / Math.PI);
+      const rotX = -Math.asin(sy / radius) * (180 / Math.PI);
+
+      // Start scattered far away, then fly in
+      const startX = (Math.random() - 0.5) * W * 2.2;
+      const startY = (Math.random() - 0.5) * H * 2.2;
+      const startZ = (Math.random() - 0.5) * 1400;
+      el.style.transform = `translate3d(${startX}px, ${startY}px, ${startZ}px)`;
+      el.style.opacity = "0";
+
+      setTimeout(() => {
+        el.style.transition = "transform 1.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 1s ease";
+        el.style.opacity = "1";
+        el.style.transform = `translate3d(${sx}px, ${sy}px, ${sz}px) rotateY(${rotY}deg) rotateX(${rotX}deg)`;
+      }, 150 + i * 28);
+
+      cards.push({ el, sx, sy, sz, rotY, rotX });
+    }
+
+    // Rotation & drag controls
+    let angleY = 0, angleX = -8;
+    let dragging = false, lastX = 0, lastY = 0;
+    let stage = 0; // 0 = sphere, 1 = zoomed sphere, 2 = exploded space gallery
+
+    screen.addEventListener("pointerdown", e => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      angleY += (e.clientX - lastX) * 0.28;
+      angleX = Math.max(-55, Math.min(55, angleX - (e.clientY - lastY) * 0.2));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener("pointerup", () => { dragging = false; });
+
+    function spin() {
+      if (!dragging) angleY += stage === 2 ? 0.16 : 0.28;
+      const zZoom = stage === 1 ? 260 : (stage === 2 ? 60 : 0);
+      world.style.transform = `translateZ(${zZoom}px) rotateX(${angleX}deg) rotateY(${angleY}deg)`;
+      requestAnimationFrame(spin);
+    }
+    spin();
+
+    // Show bottom pill button
+    setTimeout(() => {
+      pill.textContent = "Click me";
+      pill.classList.remove("hidden");
+    }, 2400);
+
+    pill.addEventListener("click", () => {
+      if (stage === 0) {
+        stage = 1;
+        pill.textContent = "Click again";
+      } else if (stage === 1) {
+        stage = 2;
+        pill.classList.add("hidden");
+        // Explode into floating glowing pink space cards
+        cards.forEach(c => {
+          c.el.classList.remove("sphere-tile");
+          c.el.classList.add("space-card");
+          const fx = (Math.random() - 0.5) * W * 2.0;
+          const fy = (Math.random() - 0.5) * H * 1.5;
+          const fz = (Math.random() - 0.5) * 1200;
+          const ry = (Math.random() - 0.5) * 40;
+          const rx = (Math.random() - 0.5) * 20;
+          c.el.style.transition = "transform 1.5s cubic-bezier(0.22, 1, 0.36, 1)";
+          c.el.style.transform = `translate3d(${fx}px, ${fy}px, ${fz}px) rotateY(${ry}deg) rotateX(${rx}deg)`;
+        });
+      }
+    });
+  }
+</script>
+</body>
+</html>
